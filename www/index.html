@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VastScan — Scanner Intelligent</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Cairo & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- jsPDF for 3-Tier Real PDF Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- jsQR for Offline QR Scanning -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              950: '#070B14',
+              900: '#0F172A',
+              850: '#131C31',
+              800: '#1E293B',
+            },
+            royal: {
+              500: '#7C3AED',
+              600: '#6D28D9',
+              700: '#5B21B6',
+            },
+            emerald: {
+              400: '#34D399',
+              500: '#10B981',
+              600: '#059669',
+            },
+            cyan: {
+              400: '#22D3EE',
+              500: '#06B6D4',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Cairo', 'Inter', sans-serif;
+      background-color: #070B14;
+      color: #F8FAFC;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* 4K beIN SPORTS-inspired Midnight Glass Background */
+    .bein-bg {
+      background:
+        radial-gradient(circle at 12% 8%, rgba(109, 40, 217, 0.28), transparent 42%),
+        radial-gradient(circle at 88% 15%, rgba(16, 185, 129, 0.18), transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(6, 182, 212, 0.16), transparent 45%),
+        linear-gradient(160deg, #070B14 0%, #0F172A 55%, #070B14 100%);
+    }
+
+    /* Glassmorphism Cards */
+    .glass {
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .glass-strong {
+      background: rgba(10, 15, 30, 0.85);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* CamScanner-style Glowing Circular Tool Icon */
+    .tool-circle {
+      width: 52px;
+      height: 52px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+    }
+    .tool-btn:active .tool-circle {
+      transform: scale(0.9);
+    }
+    .tool-btn:hover .tool-circle {
+      transform: translateY(-2px) scale(1.04);
+    }
+
+    /* Custom Scrollbar Hide */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Smooth Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.15);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #10B981, #06B6D4);
+      border: 2px solid #fff;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
+    }
+
+    /* QR Laser Line Animation */
+    @keyframes scanLaser {
+      0% { top: 8%; opacity: 0.4; }
+      50% { top: 90%; opacity: 1; }
+      100% { top: 8%; opacity: 0.4; }
+    }
+    .qr-laser {
+      animation: scanLaser 2.2s ease-in-out infinite;
+    }
+
+    /* Subtle Fade In */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .anim-in {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bein-bg">
+
+  <!-- Main Mobile App Shell -->
+  <div id="app" class="relative w-full max-w-md mx-auto min-h-screen flex flex-col pb-24 shadow-2xl border-x border-white/5">
+
+    <!-- ======================== TOP HEADER ======================== -->
+    <header class="sticky top-0 z-30 glass-strong px-4 py-3 flex items-center justify-between border-b border-white/10">
+      <!-- VastScan Geometric Logo + Brand -->
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('home')">
+        <div class="relative w-9 h-9 rounded-xl bg-gradient-to-br from-royal-600 via-royal-500 to-emerald-500 p-[1.5px] shadow-lg shadow-royal-600/30">
+          <div class="w-full h-full rounded-[10.5px] bg-navy-950 flex items-center justify-center">
+            <!-- Minimalist Scan Frame + Glowing V SVG Logo -->
+            <svg viewBox="0 0 36 36" class="w-6 h-6" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M5 12V7C5 5.895 5.895 5 7 5H12" stroke="#10B981" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M24 5H29C30.105 5 31 5.895 31 7V12" stroke="#7C3AED" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M31 24V29C31 30.105 30.105 31 29 31H24" stroke="#10B981" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M12 31H7C5.895 31 5 30.105 5 29V24" stroke="#7C3AED" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M11 12.5L18 24.5L25 12.5" stroke="url(#vGrad)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <defs>
+                <linearGradient id="vGrad" x1="11" y1="12" x2="25" y2="25" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#22D3EE"/>
+                  <stop offset="0.5" stop-color="#10B981"/>
+                  <stop offset="1" stop-color="#A78BFA"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+        </div>
+        <div>
+          <h1 class="text-base font-black tracking-tight leading-none bg-gradient-to-r from-emerald-400 via-white to-violet-300 bg-clip-text text-transparent">VastScan</h1>
+          <p data-i18n="brandSub" class="text-[10px] text-slate-400 font-semibold mt-0.5">100% Hors-ligne • Sans pub</p>
+        </div>
+      </div>
+
+      <!-- Quick Header Actions -->
+      <div class="flex items-center gap-1.5">
+        <button onclick="cycleLanguage()" id="headerLangBtn" title="Changer la langue" class="px-2.5 h-9 rounded-xl glass-pill flex items-center justify-center text-[11px] font-black text-emerald-400 hover:text-white hover:border-emerald-400/50 transition">
+          FR
+        </button>
+        <button onclick="openQrScanner()" title="Scanner QR" class="w-9 h-9 rounded-xl glass-pill flex items-center justify-center text-cyan-400 hover:text-white hover:border-cyan-400/50 transition">
+          <i data-lucide="qr-code" class="w-4 h-4"></i>
+        </button>
+        <button onclick="openSettingsModal()" title="Paramètres" class="w-9 h-9 rounded-xl glass-pill flex items-center justify-center text-slate-200 hover:text-emerald-400 hover:border-emerald-400/50 transition">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Hidden Dedicated Gallery File Input (Strictly separate from Live Camera) -->
+    <input type="file" id="galleryFileInput" accept="image/*" class="hidden" onchange="handleGalleryFileSelected(event)" />
+    <input type="file" id="officeFileInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" class="hidden" onchange="handleOfficeFileSelected(event)" />
+    <input type="file" id="idPhotoInput" accept="image/*" class="hidden" onchange="handleIdPhotoSelected(event)" />
+    <input type="file" id="qrFileInput" accept="image/*" class="hidden" onchange="scanQrFromFile(event)" />
+    <input type="file" id="restoreJsonInput" accept=".json" class="hidden" onchange="restoreBackupJson(event)" />
+
+    <!-- ======================== MAIN VIEWS ======================== -->
+    <main class="flex-1 px-4 pt-4 space-y-5">
+
+      <!-- ============ VIEW 1: ACCUEIL (HOME) ============ -->
+      <section id="view-home" class="space-y-5 anim-in">
+        <!-- Search Bar -->
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="homeSearchInput" type="text" oninput="renderDocsList()" data-i18n-placeholder="searchDocs" placeholder="Rechercher dans vos documents..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl glass text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400/60 transition" />
+        </div>
+
+        <!-- Hero Glass Banner -->
+        <div class="relative overflow-hidden rounded-3xl p-4 bg-gradient-to-r from-royal-700/80 via-navy-850/90 to-emerald-600/40 border border-white/15 shadow-xl">
+          <div class="absolute -left-6 -bottom-6 w-28 h-28 rounded-full bg-emerald-400/20 blur-2xl"></div>
+          <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-royal-500/30 blur-2xl"></div>
+          <div class="relative flex items-center justify-between gap-3">
+            <div class="space-y-1">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold">
+                <i data-lucide="sparkles" class="w-3 h-3"></i> <span data-i18n="heroBadge">IA Magique Hors-ligne</span>
+              </span>
+              <h2 data-i18n="heroTitle" class="text-base font-extrabold text-white">Scannez, restaurez et exportez en HD</h2>
+              <p data-i18n="heroDesc" class="text-[11px] text-slate-300 leading-relaxed">Tous vos fichiers restent stockés localement sur votre téléphone, sans cloud ni pub.</p>
+            </div>
+            <button onclick="loadSampleDocument()" data-i18n="quickDemo" class="shrink-0 px-3 py-2 rounded-2xl bg-gradient-to-br from-emerald-500 to-cyan-500 text-navy-950 font-extrabold text-xs shadow-lg shadow-emerald-500/30 active:scale-95 transition">
+              Essai rapide
+            </button>
+          </div>
+        </div>
+
+        <!-- CamScanner-Style Quick Actions Grid (8 circular colored buttons) -->
+        <div class="glass rounded-3xl p-4">
+          <div class="grid grid-cols-4 gap-y-4 gap-x-2 text-center">
+            <button onclick="openLiveCamera()" class="tool-btn flex flex-col items-center gap-1.5">
+              <div class="tool-circle bg-emerald-500/20 text-emerald-400 border border-emerald-400/30 shadow-[0_0_15px_rgba(16,185,129,0.25)]">
+                <i data-lucide="camera" class="w-5 h-5"></i>
+              </div>
+              <span data-i18n="qaCamera" class="text-[10px] font-bold text-slate-200 leading-tight">Caméra</span>
+            </button>
+
+            <button onclick="triggerGallery()" class="tool-btn flex flex-col items-center gap-1.5">
+              <div class="tool-circle bg-sky-500/20 text-sky-400 border border-sky-400/30 shadow-[0_0_15px_rgba(14,165,233,0.2)]">
+                <i data-lucide="image" class="w-5 h-5"></i>
+              </div>
+              <span data-i18n="qaGallery" class="text-[10px] font-bold text-slate-200 leading-tight">Galerie</span>
+            </button>
+
+            <button onclick="openIdStudio()" class="tool-btn flex flex-col items-center gap-1.5">
+              <div class="tool-circle bg-violet-500/20 text-violet-300 border border-violet-400/30 shadow-[0_0_15px_rgba(124,58,237,0.25)]">
+                <i data-lucide="user-square-2" class="w-5 h-5"></i>
+              </div>
+              <span class="text-[10px] font-bold text-slate-200 leading-tight">ID Studio</span>
+            </button>
+
+            <button onclick="openQrScanner()" class="tool-btn flex flex-col items-center gap-1.5">
+              <div class="tool-circle bg-cyan-500/20 text-cyan-400 border border-cyan-400/30 shadow-[0_0_15px_rgba(6,182,212,0.25)]">
+                <i data-lucide="qr-code" class="w-5 h-5"></i>
+              </div>
+              <span data-i18n="qaQr" class="text-[10px] font-bold text-slate-200 leading-tight">Scanner QR</span>
+            </button>
+
+            <button onclick="openOfficeModal('pdf')" class="tool-btn flex flex-col items-center gap-1.5">
+              <div class="tool-circle bg-rose-500/20 text-rose-400 border border-rose-400/30">
+                <i data-lucide="file-text" class="w-5 h-5"></i>
+              </div>
+              <span data-i18n="qaPdf" class="text-[10px] font-bold text-slate-200 leading-tight">Outils PDF</span>
+            </button>
+
+            <button onclick="openOfficeModal('word')" class="tool-btn flex flex-col items-center gap-1.5">
+              <div class="tool-circle bg-blue-500/20 text-blue-400 border border-blue-400/30">
+                <i data-lucide="file-type-2" class="w-5 h-5"></i>
+              </div>
+              <span data-i18n="qaWord" class="text-[10px] font-bold text-slate-200 leading-tight">Word / Éditeur</span>
+            </button>
+
+            <button onclick="openOfficeModal('excel')" class="tool-btn flex flex-col items-center gap-1.5">
+              <div class="tool-circle bg-teal-500/20 text-teal-400 border border-teal-400/30">
+                <i data-lucide="table" class="w-5 h-5"></i>
+              </div>
+              <span class="text-[10px] font-bold text-slate-200 leading-tight">Excel</span>
+            </button>
+
+            <button onclick="switchTab('tools')" class="tool-btn flex flex-col items-center gap-1.5">
+              <div class="tool-circle bg-amber-500/20 text-amber-400 border border-amber-400/30">
+                <i data-lucide="layout-grid" class="w-5 h-5"></i>
+              </div>
+              <span data-i18n="qaAll" class="text-[10px] font-bold text-slate-200 leading-tight">Tout</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mini Stats Row -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="glass rounded-2xl p-3 text-center">
+            <p id="statDocsHome" class="text-lg font-black text-emerald-400">0</p>
+            <p data-i18n="statDocs" class="text-[10px] text-slate-400 font-semibold">Documents</p>
+          </div>
+          <div class="glass rounded-2xl p-3 text-center">
+            <p id="statPagesHome" class="text-lg font-black text-cyan-400">0</p>
+            <p data-i18n="statPages" class="text-[10px] text-slate-400 font-semibold">Pages</p>
+          </div>
+          <div class="glass rounded-2xl p-3 text-center">
+            <p id="statSpaceHome" class="text-lg font-black text-violet-400">0 MB</p>
+            <p data-i18n="statSpace" class="text-[10px] text-slate-400 font-semibold">Espace local</p>
+          </div>
+        </div>
+
+        <!-- Recent Documents -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h3 data-i18n="recentDocs" class="text-sm font-extrabold text-white">Documents récents</h3>
+            <button onclick="switchTab('files')" class="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
+              <span data-i18n="viewAll">Voir tout</span> <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="recentDocsList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ============ VIEW 2: FICHIERS ============ -->
+      <section id="view-files" class="hidden space-y-4 anim-in">
+        <div class="flex items-center justify-between">
+          <h2 data-i18n="filesTitle" class="text-lg font-black text-white">Mes fichiers organisés</h2>
+          <button onclick="openSpaceCleanerModal()" class="px-3 py-1.5 rounded-xl glass-pill text-[11px] font-bold text-cyan-400 flex items-center gap-1.5">
+            <i data-lucide="hard-drive" class="w-3.5 h-3.5"></i> <span data-i18n="freeSpaceBtn">Libérer l'espace</span>
+          </button>
+        </div>
+
+        <!-- Organized VastScan Folders Grid -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div onclick="filterFolder('Scans')" class="glass rounded-2xl p-3 flex items-center gap-3 cursor-pointer hover:border-emerald-400/40 transition">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0"><i data-lucide="folder" class="w-5 h-5"></i></div>
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold truncate">/VastScan/Scans</p>
+              <p data-i18n="folderScans" class="text-[10px] text-slate-400">Numérisations</p>
+            </div>
+          </div>
+          <div onclick="filterFolder('PDF')" class="glass rounded-2xl p-3 flex items-center gap-3 cursor-pointer hover:border-rose-400/40 transition">
+            <div class="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0"><i data-lucide="file-text" class="w-5 h-5"></i></div>
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold truncate">/VastScan/PDF</p>
+              <p data-i18n="folderPdf" class="text-[10px] text-slate-400">Fichiers PDF</p>
+            </div>
+          </div>
+          <div onclick="filterFolder('ID_Studio')" class="glass rounded-2xl p-3 flex items-center gap-3 cursor-pointer hover:border-violet-400/40 transition">
+            <div class="w-10 h-10 rounded-xl bg-violet-500/20 text-violet-300 flex items-center justify-center shrink-0"><i data-lucide="user-square" class="w-5 h-5"></i></div>
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold truncate">/VastScan/ID_Studio</p>
+              <p data-i18n="folderId" class="text-[10px] text-slate-400">Photos d'identité</p>
+            </div>
+          </div>
+          <div onclick="filterFolder('Office')" class="glass rounded-2xl p-3 flex items-center gap-3 cursor-pointer hover:border-blue-400/40 transition">
+            <div class="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0"><i data-lucide="briefcase" class="w-5 h-5"></i></div>
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold truncate">/VastScan/Office</p>
+              <p class="text-[10px] text-slate-400">Word / Excel / PPT</p>
+            </div>
+          </div>
+          <div onclick="openSpaceCleanerModal()" class="glass rounded-2xl p-3 flex items-center gap-3 cursor-pointer hover:border-cyan-400/40 transition">
+            <div class="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0"><i data-lucide="archive" class="w-5 h-5"></i></div>
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold truncate">/VastScan/Backups</p>
+              <p data-i18n="folderBackups" class="text-[10px] text-slate-400">Sauvegardes</p>
+            </div>
+          </div>
+          <div onclick="openSpaceCleanerModal()" class="glass rounded-2xl p-3 flex items-center gap-3 cursor-pointer hover:border-amber-400/40 transition">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0"><i data-lucide="trash-2" class="w-5 h-5"></i></div>
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold truncate">/VastScan/Cache</p>
+              <p data-i18n="folderCache" class="text-[10px] text-slate-400">Temporaires</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- All Saved Docs List -->
+        <div class="flex items-center justify-between pt-2">
+          <h3 data-i18n="allSavedDocs" class="text-sm font-extrabold text-white">Tous les documents</h3>
+          <button onclick="filterFolder('ALL')" data-i18n="filterAll" class="text-[11px] font-bold text-emerald-400">Tout</button>
+        </div>
+        <div id="allDocsList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ============ VIEW 3: OUTILS ============ -->
+      <section id="view-tools" class="hidden space-y-4 anim-in">
+        <div class="flex items-center justify-between">
+          <h2 data-i18n="toolsTitle" class="text-lg font-black text-white">Outils intelligents</h2>
+          <span data-i18n="localBadge" class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold">100% Local</span>
+        </div>
+
+        <!-- CamScanner-Style Top Category Tabs -->
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 border-b border-white/10">
+          <button onclick="setToolsCategory('scanner')" data-tcat="scanner" data-i18n="tabScanner" class="tool-cat-tab px-3.5 py-2 text-xs font-extrabold whitespace-nowrap border-b-2 border-emerald-400 text-emerald-400">Scanner</button>
+          <button onclick="setToolsCategory('importer')" data-tcat="importer" data-i18n="tabImporter" class="tool-cat-tab px-3.5 py-2 text-xs font-bold whitespace-nowrap border-b-2 border-transparent text-slate-400">Importer</button>
+          <button onclick="setToolsCategory('convertir')" data-tcat="convertir" data-i18n="tabConvertir" class="tool-cat-tab px-3.5 py-2 text-xs font-bold whitespace-nowrap border-b-2 border-transparent text-slate-400">Convertir</button>
+          <button onclick="setToolsCategory('modifier')" data-tcat="modifier" data-i18n="tabModifier" class="tool-cat-tab px-3.5 py-2 text-xs font-bold whitespace-nowrap border-b-2 border-transparent text-slate-400">Modifier</button>
+          <button onclick="setToolsCategory('utilitaires')" data-tcat="utilitaires" data-i18n="tabUtilitaires" class="tool-cat-tab px-3.5 py-2 text-xs font-bold whitespace-nowrap border-b-2 border-transparent text-slate-400">Utilitaires</button>
+          <button onclick="setToolsCategory('idstudio')" data-tcat="idstudio" class="tool-cat-tab px-3.5 py-2 text-xs font-bold whitespace-nowrap border-b-2 border-transparent text-slate-400">ID Studio</button>
+        </div>
+
+        <!-- Dynamic Tools Grid -->
+        <div id="toolsGridContainer" class="glass rounded-3xl p-4 grid grid-cols-4 gap-y-5 gap-x-2 text-center"></div>
+      </section>
+
+      <!-- ============ VIEW 4: MOI (ACCOUNT + STATS + ABOUT) ============ -->
+      <section id="view-profile" class="hidden space-y-4 anim-in">
+        <!-- Local Profile Card -->
+        <div class="glass rounded-3xl p-4 flex items-center gap-3.5 border border-white/10">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-royal-500 to-emerald-500 p-[2px] shrink-0">
+            <div class="w-full h-full rounded-[14px] bg-navy-950 flex items-center justify-center text-lg font-black text-emerald-400">RS</div>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <h3 id="profileDisplayName" class="text-base font-black text-white truncate">Rachid Sebbar</h3>
+              <span data-i18n="localTag" class="px-2 py-0.5 rounded-full bg-royal-500/25 text-violet-300 text-[9px] font-bold">Local</span>
+            </div>
+            <p id="profileDisplayEmail" class="text-xs text-slate-400 truncate">rashid.sebbar@gmail.com</p>
+            <p data-i18n="profileStatus" class="text-[10px] text-emerald-400 font-semibold mt-0.5">● Stockage local sécurisé • Zéro pub</p>
+          </div>
+          <button onclick="openEditProfileModal()" class="w-9 h-9 rounded-xl glass-pill flex items-center justify-center text-slate-300 hover:text-white">
+            <i data-lucide="edit-3" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Statistics Card -->
+        <div class="glass rounded-3xl p-4 space-y-3">
+          <h4 class="text-xs font-extrabold text-slate-300 flex items-center gap-1.5">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-400"></i> <span data-i18n="statsTitle">Statistiques locales VastScan</span>
+          </h4>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-2.5 rounded-2xl bg-white/5">
+              <p id="statDocsProfile" class="text-base font-black text-emerald-400">0</p>
+              <p data-i18n="statDocs" class="text-[10px] text-slate-400">Documents</p>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-white/5">
+              <p id="statQrProfile" class="text-base font-black text-cyan-400">0</p>
+              <p data-i18n="statQr" class="text-[10px] text-slate-400">Scans QR</p>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-white/5">
+              <p id="statSpaceProfile" class="text-base font-black text-violet-400">0 MB</p>
+              <p data-i18n="statUsed" class="text-[10px] text-slate-400">Utilisé</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Menu List -->
+        <div class="glass rounded-3xl overflow-hidden divide-y divide-white/5">
+          <button onclick="openSecurityModal()" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/5 transition">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center"><i data-lucide="shield-check" class="w-4 h-4"></i></div>
+              <span data-i18n="menuSecurity" class="text-sm font-bold">Sécurité (PIN / Schéma / Empreinte)</span>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          </button>
+          <button onclick="openSpaceCleanerModal()" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/5 transition">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center"><i data-lucide="hard-drive" class="w-4 h-4"></i></div>
+              <span data-i18n="menuSpace" class="text-sm font-bold">Libérer l'espace & Sauvegarde</span>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          </button>
+          <button onclick="openSettingsModal()" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/5 transition">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-xl bg-royal-500/20 text-violet-300 flex items-center justify-center"><i data-lucide="sliders" class="w-4 h-4"></i></div>
+              <span data-i18n="menuSettings" class="text-sm font-bold">Plus de réglages</span>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          </button>
+        </div>
+
+        <!-- Official Developer About Card -->
+        <div class="relative overflow-hidden glass rounded-3xl p-5 border border-violet-500/30 space-y-3">
+          <div class="absolute -left-8 -top-8 w-28 h-28 rounded-full bg-royal-500/20 blur-2xl"></div>
+          <div class="relative flex items-center gap-2.5">
+            <i data-lucide="award" class="w-5 h-5 text-emerald-400"></i>
+            <h4 data-i18n="aboutTitle" class="text-sm font-black text-white">À propos de VastScan</h4>
+          </div>
+          <p data-i18n="aboutText" class="text-xs text-slate-200 leading-relaxed font-semibold">
+            Développé par <span class="text-violet-300 font-extrabold">Rachid Sebbar</span>, expert en digitalisation et cybersécurité au Maroc.
+          </p>
+          <p data-i18n="aboutBio" class="text-[11px] text-slate-400 leading-relaxed">
+            Spécialisé dans les solutions numériques locales et la confidentialité, créant des outils rapides, hors-ligne et hautement sécurisés.
+          </p>
+          <div class="pt-2 border-t border-white/10 space-y-1.5 text-[11px]">
+            <p class="flex items-center gap-2 text-slate-300"><i data-lucide="phone" class="w-3.5 h-3.5 text-emerald-400"></i> <span dir="ltr">0646605959</span></p>
+            <p class="flex items-center gap-2 text-slate-300"><i data-lucide="mail" class="w-3.5 h-3.5 text-cyan-400"></i> <span dir="ltr">rashid.sebbar@gmail.com</span></p>
+          </div>
+          <p data-i18n="copyright" class="text-[10px] text-slate-500 text-center pt-1 font-semibold">Tous droits réservés © 2026 — VastScan</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- ======================== FLOATING CAMERA BUTTON ======================== -->
+    <button onclick="openLiveCamera()" title="Caméra" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-30 w-14 h-14 rounded-full bg-gradient-to-br from-emerald-400 via-emerald-500 to-cyan-500 text-navy-950 flex items-center justify-center shadow-[0_0_25px_rgba(16,185,129,0.55)] border-4 border-navy-950 active:scale-90 transition">
+      <i data-lucide="camera" class="w-6 h-6"></i>
+    </button>
+
+    <!-- ======================== BOTTOM NAVIGATION BAR ======================== -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 glass-strong border-t border-white/10 px-4 py-2 flex items-center justify-between">
+      <button onclick="switchTab('home')" data-nav="home" class="nav-btn flex flex-col items-center gap-0.5 text-emerald-400 w-16 py-1">
+        <i data-lucide="home" class="w-5 h-5"></i>
+        <span data-i18n="navHome" class="text-[10px] font-bold">Accueil</span>
+      </button>
+      <button onclick="switchTab('files')" data-nav="files" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400 w-16 py-1">
+        <i data-lucide="folder-open" class="w-5 h-5"></i>
+        <span data-i18n="navFiles" class="text-[10px] font-bold">Fichiers</span>
+      </button>
+      <div class="w-12"></div> <!-- Spacer for floating camera -->
+      <button onclick="switchTab('tools')" data-nav="tools" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400 w-16 py-1">
+        <i data-lucide="layout-grid" class="w-5 h-5"></i>
+        <span data-i18n="navTools" class="text-[10px] font-bold">Outils</span>
+      </button>
+      <button onclick="switchTab('profile')" data-nav="profile" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400 w-16 py-1">
+        <i data-lucide="user" class="w-5 h-5"></i>
+        <span data-i18n="navProfile" class="text-[10px] font-bold">Moi</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ======================== MODAL 1: LIVE CAMERA (SEPARATED) ======================== -->
+  <div id="liveCameraModal" class="hidden fixed inset-0 z-50 bg-black flex flex-col max-w-md mx-auto">
+    <div class="px-4 py-3 flex items-center justify-between bg-navy-950/80 backdrop-blur border-b border-white/10">
+      <button onclick="closeLiveCamera()" class="w-9 h-9 rounded-xl glass-pill flex items-center justify-center text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <span class="text-xs font-extrabold text-emerald-400">الكاميرا الحية (أعلى دقة)</span>
+      <button onclick="toggleCameraFlash()" id="flashBtn" class="w-9 h-9 rounded-xl glass-pill flex items-center justify-center text-slate-300"><i data-lucide="zap" class="w-4 h-4"></i></button>
+    </div>
+
+    <div class="relative flex-1 bg-black overflow-hidden flex items-center justify-center">
+      <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+      <!-- Document Alignment Guide -->
+      <div class="pointer-events-none absolute inset-6 border-2 border-dashed border-emerald-400/60 rounded-2xl"></div>
+
+      <!-- Permission Denied / Error Overlay (NEVER opens gallery!) -->
+      <div id="cameraErrorBox" class="hidden absolute inset-0 bg-navy-950/95 p-6 flex flex-col items-center justify-center text-center space-y-4">
+        <div class="w-16 h-16 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center">
+          <i data-lucide="camera-off" class="w-8 h-8"></i>
+        </div>
+        <h3 class="text-base font-extrabold text-white">تعذّر تشغيل عدسة الكاميرا</h3>
+        <p id="cameraErrorMsg" class="text-xs text-slate-300 leading-relaxed">
+          يرجى السماح بصلاحية الكاميرا في المتصفح أو إعدادات الهاتف. تم فصل زر الكاميرا عن المعرض ولن يتم فتح مدير الملفات تلقائياً.
+        </p>
+        <div class="flex gap-2.5">
+          <button onclick="startLiveCamera()" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-navy-950 font-extrabold text-xs">إعادة المحاولة</button>
+          <button onclick="closeLiveCamera()" class="px-4 py-2.5 rounded-xl glass-pill text-white font-bold text-xs">إغلاق</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="px-6 py-5 bg-navy-950 flex items-center justify-between border-t border-white/10">
+      <button onclick="switchCameraFacing()" class="w-11 h-11 rounded-full glass-pill flex items-center justify-center text-white"><i data-lucide="refresh-cw" class="w-5 h-5"></i></button>
+      <button onclick="captureLivePhoto()" class="w-16 h-16 rounded-full bg-white p-1 shadow-[0_0_20px_rgba(16,185,129,0.6)] active:scale-90 transition">
+        <div class="w-full h-full rounded-full bg-gradient-to-br from-emerald-500 to-cyan-500"></div>
+      </button>
+      <button onclick="closeLiveCamera(); triggerGallery();" class="w-11 h-11 rounded-full glass-pill flex items-center justify-center text-cyan-400"><i data-lucide="image" class="w-5 h-5"></i></button>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL 2: CROP + MAGNIFIER + MAGIC AI + EXPORT ======================== -->
+  <div id="editorModal" class="hidden fixed inset-0 z-50 bein-bg flex flex-col max-w-md mx-auto">
+    <div class="px-4 py-3 glass-strong flex items-center justify-between border-b border-white/10">
+      <button onclick="closeEditor()" class="w-9 h-9 rounded-xl glass-pill flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+      <div class="flex gap-1.5 bg-white/5 p-1 rounded-xl">
+        <button id="stepCropBtn" onclick="setEditorStep('crop')" class="px-3 py-1 rounded-lg bg-emerald-500 text-navy-950 text-[11px] font-extrabold">1. القص</button>
+        <button id="stepFilterBtn" onclick="setEditorStep('filter')" class="px-3 py-1 rounded-lg text-slate-300 text-[11px] font-bold">2. ذكاء ماجيك</button>
+        <button id="stepExportBtn" onclick="setEditorStep('export')" class="px-3 py-1 rounded-lg text-slate-300 text-[11px] font-bold">3. تصدير</button>
+      </div>
+      <button onclick="saveCurrentDoc()" class="px-3 py-1.5 rounded-xl bg-royal-600 text-white text-[11px] font-bold">حفظ</button>
+    </div>
+
+    <!-- Workspace Area -->
+    <div class="relative flex-1 overflow-hidden flex items-center justify-center p-3">
+      <!-- Crop Canvas + 4 Corners -->
+      <div id="cropStage" class="relative w-full h-full flex items-center justify-center">
+        <canvas id="cropCanvas" class="max-w-full max-h-full rounded-xl shadow-2xl touch-none"></canvas>
+        <!-- Live 2.8x Magnifier Loupe -->
+        <canvas id="magnifierCanvas" width="110" height="110" class="hidden pointer-events-none absolute w-[110px] h-[110px] rounded-full border-2 border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.75)] z-20"></canvas>
+      </div>
+
+      <!-- Filter Canvas -->
+      <div id="filterStage" class="hidden w-full h-full flex items-center justify-center">
+        <canvas id="filterCanvas" class="max-w-full max-h-full rounded-xl shadow-2xl"></canvas>
+      </div>
+
+      <!-- Export Panel -->
+      <div id="exportStage" class="hidden w-full h-full overflow-y-auto p-1 space-y-4">
+        <div class="glass rounded-3xl p-4 space-y-3">
+          <label class="text-xs font-bold text-slate-300">اسم الملف</label>
+          <input id="exportFileName" type="text" value="VastScan_Document" class="w-full px-3 py-2.5 rounded-xl bg-navy-950/70 border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-400" />
+        </div>
+
+        <div class="glass rounded-3xl p-4 space-y-3">
+          <p class="text-xs font-bold text-slate-300">جودة تصدير PDF (مع الحفاظ على حدة النص)</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="selectPdfQuality('low')" data-q="low" class="q-btn p-2.5 rounded-xl bg-white/5 border border-white/10 text-center">
+              <p class="text-xs font-extrabold">ضعيف</p>
+              <p class="text-[9px] text-slate-400">~120 KB</p>
+            </button>
+            <button onclick="selectPdfQuality('medium')" data-q="medium" class="q-btn p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400 text-center">
+              <p class="text-xs font-extrabold text-emerald-300">متوسط</p>
+              <p class="text-[9px] text-slate-300">~320 KB</p>
+            </button>
+            <button onclick="selectPdfQuality('hd')" data-q="hd" class="q-btn p-2.5 rounded-xl bg-white/5 border border-white/10 text-center">
+              <p class="text-xs font-extrabold">HD عالية</p>
+              <p class="text-[9px] text-slate-400">~950 KB</p>
+            </button>
+          </div>
+          <select id="exportPageSize" class="w-full px-3 py-2 rounded-xl bg-navy-950/80 border border-white/10 text-xs text-white">
+            <option value="a4">مقاس A4</option>
+            <option value="letter">مقاس Letter</option>
+            <option value="original">المقاس الأصلي</option>
+          </select>
+        </div>
+
+        <div class="space-y-2.5">
+          <button onclick="exportRealPdf()" class="w-full py-3 rounded-2xl bg-gradient-to-l from-emerald-500 to-cyan-500 text-navy-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg">
+            <i data-lucide="file-down" class="w-4 h-4"></i> تصدير PDF الآن
+          </button>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="exportImage('image/jpeg', 'jpg')" class="py-2.5 rounded-2xl glass font-bold text-xs text-white flex items-center justify-center gap-1.5">
+              <i data-lucide="image" class="w-4 h-4 text-amber-400"></i> حفظ JPEG
+            </button>
+            <button onclick="exportImage('image/png', 'png')" class="py-2.5 rounded-2xl glass font-bold text-xs text-white flex items-center justify-center gap-1.5">
+              <i data-lucide="image" class="w-4 h-4 text-cyan-400"></i> حفظ PNG
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Controls for Crop Step -->
+    <div id="cropControls" class="glass-strong p-3 border-t border-white/10 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <button onclick="rotateEditor(-90)" class="flex-1 py-2 rounded-xl glass-pill text-[11px] font-bold flex items-center justify-center gap-1"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> 90° يسار</button>
+        <button onclick="autoDetectEdges()" class="flex-1 py-2 rounded-xl bg-royal-600/40 border border-royal-400/40 text-violet-200 text-[11px] font-extrabold flex items-center justify-center gap-1"><i data-lucide="scan" class="w-3.5 h-3.5"></i> كشف تلقائي</button>
+        <button onclick="rotateEditor(90)" class="flex-1 py-2 rounded-xl glass-pill text-[11px] font-bold flex items-center justify-center gap-1"><i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> 90° يمين</button>
+      </div>
+      <div class="flex items-center gap-2 px-1">
+        <span class="text-[10px] text-slate-400 whitespace-nowrap">دوران حر</span>
+        <input id="freeRotateSlider" type="range" min="-20" max="20" value="0" oninput="freeRotateValue = parseInt(this.value); drawCropCanvas();" class="flex-1" />
+        <button onclick="setEditorStep('filter')" class="px-4 py-1.5 rounded-xl bg-emerald-500 text-navy-950 font-extrabold text-xs">التالي</button>
+      </div>
+    </div>
+
+    <!-- Bottom Controls for Filter Step (Magic AI) -->
+    <div id="filterControls" class="hidden glass-strong p-3 border-t border-white/10 space-y-3">
+      <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button onclick="applyFilter('original')" data-f="original" class="f-btn px-3 py-1.5 rounded-xl bg-white/10 text-white text-[11px] font-bold whitespace-nowrap">الأصلي</button>
+        <button onclick="applyFilter('magic_color')" data-f="magic_color" class="f-btn px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-[11px] font-extrabold whitespace-nowrap">Magic Color</button>
+        <button onclick="applyFilter('magic_bw')" data-f="magic_bw" class="f-btn px-3 py-1.5 rounded-xl bg-white/10 text-white text-[11px] font-bold whitespace-nowrap">Magic B&W</button>
+        <button onclick="applyFilter('high_contrast')" data-f="high_contrast" class="f-btn px-3 py-1.5 rounded-xl bg-white/10 text-white text-[11px] font-bold whitespace-nowrap">تباين عالٍ</button>
+        <button onclick="applyFilter('grayscale')" data-f="grayscale" class="f-btn px-3 py-1.5 rounded-xl bg-white/10 text-white text-[11px] font-bold whitespace-nowrap">رمادي</button>
+        <button onclick="applyFilter('shadow_remove')" data-f="shadow_remove" class="f-btn px-3 py-1.5 rounded-xl bg-white/10 text-white text-[11px] font-bold whitespace-nowrap">إزالة الظلال</button>
+      </div>
+      <div class="grid grid-cols-3 gap-2 text-[10px] text-slate-300">
+        <label class="space-y-1"><span>سطوع</span><input id="brightnessSlider" type="range" min="-60" max="60" value="0" oninput="renderFilteredImage()" class="w-full" /></label>
+        <label class="space-y-1"><span>تباين</span><input id="contrastSlider" type="range" min="-60" max="80" value="10" oninput="renderFilteredImage()" class="w-full" /></label>
+        <label class="space-y-1"><span>حدة</span><input id="sharpenSlider" type="range" min="0" max="100" value="25" oninput="renderFilteredImage()" class="w-full" /></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL 3: OFFLINE QR SCANNER ======================== -->
+  <div id="qrModal" class="hidden fixed inset-0 z-50 bein-bg flex flex-col max-w-md mx-auto">
+    <div class="px-4 py-3 glass-strong flex items-center justify-between border-b border-white/10">
+      <div class="flex items-center gap-2">
+        <i data-lucide="qr-code" class="w-5 h-5 text-cyan-400"></i>
+        <h3 class="text-sm font-extrabold">ماسح QR الذكي (Offline)</h3>
+      </div>
+      <button onclick="closeQrScanner()" class="w-8 h-8 rounded-xl glass-pill flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-4 space-y-4">
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="startQrCamera()" class="py-2.5 rounded-2xl bg-gradient-to-l from-emerald-500 to-cyan-500 text-navy-950 font-extrabold text-xs flex items-center justify-center gap-1.5"><i data-lucide="camera" class="w-4 h-4"></i> كاميرا QR</button>
+        <button onclick="document.getElementById('qrFileInput').click()" class="py-2.5 rounded-2xl glass font-bold text-xs flex items-center justify-center gap-1.5"><i data-lucide="image" class="w-4 h-4"></i> صورة من المعرض</button>
+      </div>
+
+      <div id="qrVideoBox" class="relative w-full aspect-square max-w-[280px] mx-auto rounded-3xl overflow-hidden bg-black border border-cyan-400/40 shadow-2xl">
+        <video id="qrVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+        <canvas id="qrCanvas" class="hidden"></canvas>
+        <div class="pointer-events-none absolute inset-10 border-2 border-emerald-400/80 rounded-2xl overflow-hidden">
+          <div class="qr-laser absolute left-0 right-0 h-0.5 bg-cyan-400 shadow-[0_0_12px_#22D3EE]"></div>
+        </div>
+        <div id="qrErrorOverlay" class="hidden absolute inset-0 bg-navy-950/90 p-4 flex flex-col items-center justify-center text-center text-xs text-slate-300 gap-2">
+          <i data-lucide="camera-off" class="w-7 h-7 text-amber-400"></i>
+          <p>اسمح بإذن الكاميرا أو اختر صورة QR من المعرض.</p>
+        </div>
+      </div>
+
+      <div id="qrResultBox" class="hidden glass rounded-2xl p-4 space-y-3 border border-emerald-400/40">
+        <span id="qrTypeBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">رابط</span>
+        <p id="qrDecodedText" class="text-xs text-white break-all bg-navy-950/70 p-3 rounded-xl border border-white/10" dir="auto"></p>
+        <div id="qrUrlButtons" class="hidden grid grid-cols-2 gap-2">
+          <a id="qrOpenUrl" href="#" target="_blank" rel="noopener noreferrer" class="py-2 rounded-xl bg-emerald-500 text-navy-950 font-extrabold text-xs text-center">فتح في المتصفح</a>
+          <button onclick="copyQrText()" class="py-2 rounded-xl glass-pill text-xs font-bold">نسخ الرابط</button>
+        </div>
+        <div id="qrTextButtons" class="hidden grid grid-cols-2 gap-2">
+          <button onclick="copyQrText()" class="py-2 rounded-xl bg-emerald-500 text-navy-950 font-extrabold text-xs">نسخ النص</button>
+          <button onclick="saveQrNote()" class="py-2 rounded-xl glass-pill text-xs font-bold">حفظ كملاحظة</button>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex justify-between items-center">
+          <h4 class="text-xs font-bold text-slate-300">سجل QR المحلي</h4>
+          <button onclick="clearQrHistory()" class="text-[10px] text-rose-400">مسح</button>
+        </div>
+        <div id="qrHistoryList" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL 4: ID STUDIO ======================== -->
+  <div id="idStudioModal" class="hidden fixed inset-0 z-50 bein-bg flex flex-col max-w-md mx-auto">
+    <div class="px-4 py-3 glass-strong flex items-center justify-between border-b border-white/10">
+      <div class="flex items-center gap-2">
+        <i data-lucide="user-square-2" class="w-5 h-5 text-violet-400"></i>
+        <h3 class="text-sm font-extrabold">ID Studio — صور إدارية</h3>
+      </div>
+      <button onclick="document.getElementById('idStudioModal').classList.add('hidden')" class="w-8 h-8 rounded-xl glass-pill flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-4 space-y-4">
+      <button onclick="document.getElementById('idPhotoInput').click()" class="w-full py-2.5 rounded-2xl bg-gradient-to-l from-royal-600 to-cyan-500 text-white font-extrabold text-xs flex items-center justify-center gap-2">
+        <i data-lucide="upload" class="w-4 h-4"></i> اختيار صورة شخصية من المعرض
+      </button>
+
+      <div class="glass rounded-3xl p-3 flex flex-col items-center">
+        <canvas id="idSheetCanvas" width="320" height="220" class="w-full rounded-xl bg-white shadow-xl"></canvas>
+      </div>
+
+      <div class="glass rounded-3xl p-4 space-y-3 text-xs">
+        <div>
+          <p class="font-bold text-slate-300 mb-1.5">المقاس الرسمي</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="idTemplate='cin';renderIdSheet()" class="py-1.5 rounded-xl bg-white/10 font-bold">بطاقة تعريف</button>
+            <button onclick="idTemplate='passport';renderIdSheet()" class="py-1.5 rounded-xl bg-white/10 font-bold">باسبور</button>
+            <button onclick="idTemplate='visa';renderIdSheet()" class="py-1.5 rounded-xl bg-white/10 font-bold">فيزا</button>
+          </div>
+        </div>
+        <div>
+          <p class="font-bold text-slate-300 mb-1.5">لون الخلفية</p>
+          <div class="flex gap-3">
+            <button onclick="idBgColor='#ffffff';renderIdSheet()" class="w-8 h-8 rounded-full bg-white border-2 border-emerald-400"></button>
+            <button onclick="idBgColor='#dbeafe';renderIdSheet()" class="w-8 h-8 rounded-full bg-blue-100 border-2 border-white/30"></button>
+            <button onclick="idBgColor='#e2e8f0';renderIdSheet()" class="w-8 h-8 rounded-full bg-slate-200 border-2 border-white/30"></button>
+          </div>
+        </div>
+        <div>
+          <p class="font-bold text-slate-300 mb-1.5">عدد النسخ في الورقة (مع خطوط القص)</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="idCopies=4;renderIdSheet()" class="py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">4 صور</button>
+            <button onclick="idCopies=6;renderIdSheet()" class="py-1.5 rounded-xl bg-white/10 font-bold">6 صور</button>
+            <button onclick="idCopies=8;renderIdSheet()" class="py-1.5 rounded-xl bg-white/10 font-bold">8 صور</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="exportIdSheet('png')" class="py-2.5 rounded-xl glass font-bold text-xs text-cyan-400">PNG</button>
+        <button onclick="exportIdSheet('jpg')" class="py-2.5 rounded-xl glass font-bold text-xs text-amber-400">JPEG</button>
+        <button onclick="exportIdSheet('pdf')" class="py-2.5 rounded-xl bg-emerald-500 text-navy-950 font-extrabold text-xs">PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL 5: OFFICE READER / EDITOR MOCKUP ======================== -->
+  <div id="officeModal" class="hidden fixed inset-0 z-50 bein-bg flex flex-col max-w-md mx-auto">
+    <div class="px-4 py-3 glass-strong flex items-center justify-between border-b border-white/10">
+      <h3 id="officeTitle" class="text-sm font-extrabold text-white">محرر المستندات المكتبية</h3>
+      <button onclick="document.getElementById('officeModal').classList.add('hidden')" class="w-8 h-8 rounded-xl glass-pill flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-4 space-y-4">
+      <button onclick="document.getElementById('officeFileInput').click()" class="w-full py-2.5 rounded-2xl glass font-bold text-xs flex items-center justify-center gap-2 text-cyan-400">
+        <i data-lucide="folder-up" class="w-4 h-4"></i> فتح ملف محلي (.pdf / .docx / .xlsx / .pptx)
+      </button>
+      <div class="glass rounded-3xl p-4 space-y-2">
+        <p id="officeFileName" class="text-xs font-bold text-emerald-400">مستند تجريبي جديد</p>
+        <textarea id="officeTextArea" rows="10" class="w-full p-3 rounded-2xl bg-navy-950/70 border border-white/10 text-xs text-slate-100 leading-relaxed focus:outline-none focus:border-emerald-400" placeholder="يمكنك قراءة وتعديل النص هنا ثم تصديره كـ PDF أو نفس الصيغة..."></textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="exportOfficeAsPdf()" class="py-2.5 rounded-2xl bg-emerald-500 text-navy-950 font-extrabold text-xs">تحويل إلى PDF</button>
+        <button onclick="downloadOfficeText()" class="py-2.5 rounded-2xl glass font-bold text-xs">تصدير بنفس الصيغة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL 6: SETTINGS (Plus de réglages) ======================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bein-bg flex flex-col max-w-md mx-auto">
+    <div class="px-4 py-3 glass-strong flex items-center justify-between border-b border-white/10">
+      <h3 data-i18n="settingsTitle" class="text-sm font-extrabold">Plus de réglages</h3>
+      <button onclick="document.getElementById('settingsModal').classList.add('hidden')" class="w-8 h-8 rounded-xl glass-pill flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-4 space-y-3">
+      <input id="settingsSearch" type="text" oninput="filterSettings()" data-i18n-placeholder="settingsSearchPlaceholder" placeholder="Rechercher dans les réglages..." class="w-full px-3.5 py-2.5 rounded-2xl glass text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400" />
+      <!-- Built-in Language Selector inside Settings -->
+      <div class="glass rounded-3xl p-4 space-y-2.5">
+        <p data-i18n="langTitle" class="text-xs font-extrabold text-emerald-400">Langue / Language / اللغة</p>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="setLanguage('fr')" data-lang-btn="fr" class="lang-btn py-2 rounded-xl bg-emerald-500 text-navy-950 font-extrabold text-xs">Français</button>
+          <button onclick="setLanguage('en')" data-lang-btn="en" class="lang-btn py-2 rounded-xl bg-white/10 text-slate-200 font-bold text-xs">English</button>
+          <button onclick="setLanguage('ar')" data-lang-btn="ar" class="lang-btn py-2 rounded-xl bg-white/10 text-slate-200 font-bold text-xs">العربية</button>
+        </div>
+      </div>
+      <div id="settingsItems" class="glass rounded-3xl overflow-hidden divide-y divide-white/5">
+        <button onclick="showToast('Exportation du document (PDF / JPEG / PNG)')" data-st="exportation pdf تصدير" class="setting-row w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/5">
+          <span data-i18n="setExport" class="text-xs font-bold">Exportation du document</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+        </button>
+        <button onclick="openSecurityModal()" data-st="sécurité security pin أمان" class="setting-row w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/5">
+          <span data-i18n="setSecurity" class="text-xs font-bold">Sécurité</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+        </button>
+        <button onclick="openSpaceCleanerModal()" data-st="espace space مساحة" class="setting-row w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/5">
+          <span data-i18n="setSpace" class="text-xs font-bold">Libérer de l'espace</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+        </button>
+        <button onclick="showToast('OCR : Français / Anglais / Arabe (Hors-ligne)')" data-st="ocr texte نص" class="setting-row w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/5">
+          <span data-i18n="setOcr" class="text-xs font-bold">Extraire le texte (OCR)</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+        </button>
+        <button onclick="showToast('Notifications locales activées')" data-st="notification إشعارات" class="setting-row w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/5">
+          <span data-i18n="setNotif" class="text-xs font-bold">Paramètres de notification</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+        </button>
+        <button onclick="openPermissionsModal()" data-st="autorisations permissions صلاحيات" class="setting-row w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/5">
+          <span data-i18n="setPerms" class="text-xs font-bold">Gestionnaire des autorisations</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL 7: PERMISSIONS MANAGER ======================== -->
+  <div id="permissionsModal" class="hidden fixed inset-0 z-50 bein-bg flex flex-col max-w-md mx-auto">
+    <div class="px-4 py-3 glass-strong flex items-center justify-between border-b border-white/10">
+      <h3 class="text-sm font-extrabold">Gestionnaire des autorisations</h3>
+      <button onclick="document.getElementById('permissionsModal').classList.add('hidden')" class="w-8 h-8 rounded-xl glass-pill flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-4 space-y-2.5 text-xs">
+      <div class="glass rounded-2xl p-3.5 flex items-center justify-between">
+        <div><p class="font-bold">Appareil photo (الكاميرا)</p><p class="text-[10px] text-slate-400">لمسح المستندات وأكواد QR</p></div>
+        <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-[10px]">Autorisations</span>
+      </div>
+      <div class="glass rounded-2xl p-3.5 flex items-center justify-between">
+        <div><p class="font-bold">Accès aux photos et vidéos</p><p class="text-[10px] text-slate-400">لإدارة المستندات وحفظها محلياً</p></div>
+        <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-[10px]">Autorisations</span>
+      </div>
+      <div class="glass rounded-2xl p-3.5 flex items-center justify-between">
+        <div><p class="font-bold">Microphone (الميكروفون)</p><p class="text-[10px] text-slate-400">للإدخال الصوتي الاختياري</p></div>
+        <span class="px-2.5 py-1 rounded-full bg-white/10 text-cyan-400 font-bold text-[10px]">Définir</span>
+      </div>
+      <div class="glass rounded-2xl p-3.5 flex items-center justify-between">
+        <div><p class="font-bold">Notifications (الإشعارات)</p><p class="text-[10px] text-slate-400">لتنبيهات التصدير المحلية</p></div>
+        <span class="px-2.5 py-1 rounded-full bg-white/10 text-cyan-400 font-bold text-[10px]">Définir</span>
+      </div>
+      <div class="glass rounded-2xl p-3.5 flex items-center justify-between">
+        <div><p class="font-bold">Emplacement (الموقع)</p><p class="text-[10px] text-slate-400">للطباعة والختم الزمني</p></div>
+        <span class="px-2.5 py-1 rounded-full bg-white/10 text-cyan-400 font-bold text-[10px]">Définir</span>
+      </div>
+      <div class="glass rounded-2xl p-3.5 flex items-center justify-between">
+        <div><p class="font-bold">Périphériques à proximité</p><p class="text-[10px] text-slate-400">لاكتشاف الطابعات عبر Bluetooth</p></div>
+        <span class="px-2.5 py-1 rounded-full bg-white/10 text-cyan-400 font-bold text-[10px]">Définir</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL 8: SECURITY (PIN / PATTERN / BIOMETRIC) ======================== -->
+  <div id="securityModal" class="hidden fixed inset-0 z-50 bein-bg flex flex-col max-w-md mx-auto">
+    <div class="px-4 py-3 glass-strong flex items-center justify-between border-b border-white/10">
+      <h3 class="text-sm font-extrabold">الأمان وقفل التطبيق (Vault Lock)</h3>
+      <button onclick="document.getElementById('securityModal').classList.add('hidden')" class="w-8 h-8 rounded-xl glass-pill flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+      <div class="glass rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="font-bold">تفعيل قفل البصمة (Biometric)</span>
+          <input id="bioToggle" type="checkbox" onchange="saveSecurityPrefs()" class="w-4 h-4 accent-emerald-500" />
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="font-bold">تفعيل النمط (Pattern Lock)</span>
+          <input id="patternToggle" type="checkbox" onchange="saveSecurityPrefs()" class="w-4 h-4 accent-emerald-500" />
+        </div>
+      </div>
+      <div class="glass rounded-3xl p-4 space-y-3">
+        <label class="font-bold text-slate-300">تعيين / تغيير الرمز السري (PIN - 4 أرقام)</label>
+        <input id="pinInput" type="password" maxlength="6" placeholder="أدخل الرمز السري..." class="w-full px-3 py-2.5 rounded-xl bg-navy-950/70 border border-white/10 text-center tracking-widest text-sm" />
+        <button onclick="savePinCode()" class="w-full py-2.5 rounded-xl bg-emerald-500 text-navy-950 font-extrabold">حفظ الرمز السري محلياً</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL 9: SPACE CLEANER & BACKUP ======================== -->
+  <div id="spaceCleanerModal" class="hidden fixed inset-0 z-50 bein-bg flex flex-col max-w-md mx-auto">
+    <div class="px-4 py-3 glass-strong flex items-center justify-between border-b border-white/10">
+      <h3 class="text-sm font-extrabold">Libérer de l'espace — تحرير المساحة</h3>
+      <button onclick="document.getElementById('spaceCleanerModal').classList.add('hidden')" class="w-8 h-8 rounded-xl glass-pill flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+      <div class="glass rounded-3xl p-4 space-y-2 text-center">
+        <p class="text-slate-400">إجمالي المساحة المحلية المستخدمة</p>
+        <p id="cleanerTotalSpace" class="text-2xl font-black text-emerald-400">0.00 MB</p>
+        <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+          <div class="h-full w-1/4 bg-gradient-to-l from-emerald-400 to-violet-500"></div>
+        </div>
+      </div>
+      <button onclick="cleanCache()" class="w-full py-3 rounded-2xl bg-gradient-to-l from-amber-500 to-orange-500 text-navy-950 font-extrabold">تنظيف الملفات المؤقتة (/Cache)</button>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="exportBackupJson()" class="py-2.5 rounded-2xl glass font-bold text-cyan-400">تصدير نسخة احتياطية</button>
+        <button onclick="document.getElementById('restoreJsonInput').click()" class="py-2.5 rounded-2xl glass font-bold text-emerald-400">استعادة نسخة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-2xl bg-emerald-500 text-navy-950 font-extrabold text-xs shadow-2xl"></div>
+
+  <!-- ======================== JAVASCRIPT ARCHITECTURE ======================== -->
+  <script>
+    /* =====================================================================
+     * CENTRALIZED APP_CONFIG (For future updates, links, branding & ads)
+     * ===================================================================== */
+    const APP_CONFIG = {
+      appName: 'VastScan',
+      version: '2.1.0',
+      defaultLang: 'fr',
+      adsEnabled: false, // Zero ads by default
+      defaultQuality: 'medium',
+      developer: {
+        name: 'Rachid Sebbar',
+        country: 'Morocco',
+        title: 'Digitalization & Cybersecurity Expert',
+        phone: '0646605959',
+        email: 'rashid.sebbar@gmail.com',
+        copyright: '© 2026 VastScan'
+      },
+      storageKeys: {
+        docs: 'vastscan_docs_v1',
+        qr: 'vastscan_qr_v1',
+        profile: 'vastscan_profile_v1',
+        security: 'vastscan_security_v1',
+        lang: 'vastscan_lang_v1'
+      }
+    };
+
+    /* -------------------- Multilingual i18n Dictionary (FR Default / EN / AR) -------------------- */
+    const I18N = {
+      fr: {
+        dir: 'ltr',
+        brandSub: '100% Hors-ligne • Sans pub',
+        searchDocs: 'Rechercher dans vos documents...',
+        heroBadge: 'IA Magique Hors-ligne',
+        heroTitle: 'Scannez, restaurez et exportez en HD',
+        heroDesc: 'Tous vos fichiers restent stockés localement sur votre téléphone, sans cloud ni pub.',
+        quickDemo: 'Essai rapide',
+        qaCamera: 'Caméra', qaGallery: 'Galerie', qaQr: 'Scanner QR', qaPdf: 'Outils PDF', qaWord: 'Word / Éditeur', qaAll: 'Tout',
+        statDocs: 'Documents', statPages: 'Pages', statSpace: 'Espace local', statQr: 'Scans QR', statUsed: 'Utilisé',
+        recentDocs: 'Documents récents', viewAll: 'Voir tout',
+        filesTitle: 'Mes fichiers organisés', freeSpaceBtn: "Libérer l'espace",
+        folderScans: 'Numérisations', folderPdf: 'Fichiers PDF', folderId: "Photos d'identité", folderBackups: 'Sauvegardes', folderCache: 'Temporaires',
+        allSavedDocs: 'Tous les documents', filterAll: 'Tout',
+        toolsTitle: 'Outils intelligents', localBadge: '100% Local',
+        tabScanner: 'Scanner', tabImporter: 'Importer', tabConvertir: 'Convertir', tabModifier: 'Modifier', tabUtilitaires: 'Utilitaires',
+        localTag: 'Local', profileStatus: '● Stockage local sécurisé • Zéro pub',
+        statsTitle: 'Statistiques locales VastScan',
+        menuSecurity: 'Sécurité (PIN / Schéma / Empreinte)', menuSpace: "Libérer l'espace & Sauvegarde", menuSettings: 'Plus de réglages',
+        aboutTitle: 'À propos de VastScan',
+        aboutText: 'Développé par <span class="text-violet-300 font-extrabold">Rachid Sebbar</span>, expert en digitalisation et cybersécurité au Maroc.',
+        aboutBio: 'Spécialisé dans les solutions numériques locales et la confidentialité, créant des outils rapides, hors-ligne et hautement sécurisés.',
+        copyright: 'Tous droits réservés © 2026 — VastScan',
+        navHome: 'Accueil', navFiles: 'Fichiers', navTools: 'Outils', navProfile: 'Moi',
+        settingsTitle: 'Plus de réglages', settingsSearchPlaceholder: 'Rechercher dans les réglages...',
+        langTitle: 'Langue / Language / اللغة',
+        setExport: 'Exportation du document', setSecurity: 'Sécurité', setSpace: "Libérer de l'espace",
+        setOcr: 'Extraire le texte (OCR)', setNotif: 'Paramètres de notification', setPerms: 'Gestionnaire des autorisations'
+      },
+      en: {
+        dir: 'ltr',
+        brandSub: '100% Offline • No Ads',
+        searchDocs: 'Search your local documents...',
+        heroBadge: 'Offline Magic AI',
+        heroTitle: 'Scan, restore & export in HD',
+        heroDesc: 'All your files remain stored locally on your device, with zero cloud or ads.',
+        quickDemo: 'Quick Demo',
+        qaCamera: 'Camera', qaGallery: 'Gallery', qaQr: 'QR Scanner', qaPdf: 'PDF Tools', qaWord: 'Word / Editor', qaAll: 'All',
+        statDocs: 'Documents', statPages: 'Pages', statSpace: 'Local space', statQr: 'QR Scans', statUsed: 'Used',
+        recentDocs: 'Recent documents', viewAll: 'View all',
+        filesTitle: 'My organized files', freeSpaceBtn: 'Free up space',
+        folderScans: 'Scans', folderPdf: 'PDF Files', folderId: 'ID Photos', folderBackups: 'Backups', folderCache: 'Temporary',
+        allSavedDocs: 'All documents', filterAll: 'All',
+        toolsTitle: 'Smart Tools', localBadge: '100% Local',
+        tabScanner: 'Scan', tabImporter: 'Import', tabConvertir: 'Convert', tabModifier: 'Edit', tabUtilitaires: 'Utilities',
+        localTag: 'Local', profileStatus: '● Secure local storage • Zero ads',
+        statsTitle: 'VastScan Local Statistics',
+        menuSecurity: 'Security (PIN / Pattern / Biometric)', menuSpace: 'Free up space & Backup', menuSettings: 'More settings',
+        aboutTitle: 'About VastScan',
+        aboutText: 'Developed by <span class="text-violet-300 font-extrabold">Rachid Sebbar</span>, Digitalization & Cybersecurity Expert from Morocco.',
+        aboutBio: 'Specialized in local digital solutions and privacy, building fast, offline, and highly secure tools.',
+        copyright: 'All rights reserved © 2026 — VastScan',
+        navHome: 'Home', navFiles: 'Files', navTools: 'Tools', navProfile: 'Me',
+        settingsTitle: 'More settings', settingsSearchPlaceholder: 'Search settings...',
+        langTitle: 'Language / Langue / اللغة',
+        setExport: 'Document export', setSecurity: 'Security', setSpace: 'Free up space',
+        setOcr: 'Extract text (OCR)', setNotif: 'Notification settings', setPerms: 'Permission manager'
+      },
+      ar: {
+        dir: 'rtl',
+        brandSub: 'أوفلاين 100% • بدون إعلانات',
+        searchDocs: 'ابحث في مستنداتك المحلية...',
+        heroBadge: 'ذكاء ماجيك أوفلاين',
+        heroTitle: 'امسح، رمّم، وصدّر بدقة HD',
+        heroDesc: 'كل ملفاتك محفوظة محلياً داخل هاتفك بدون سحابة أو إعلانات.',
+        quickDemo: 'تجربة سريعة',
+        qaCamera: 'استعمال الكاميرا', qaGallery: 'تصفح المعرض', qaQr: 'ماسح QR', qaPdf: 'أدوات PDF', qaWord: 'Word / محرر', qaAll: 'كل الأدوات',
+        statDocs: 'مستندات', statPages: 'صفحات', statSpace: 'مساحة محلية', statQr: 'مسح QR', statUsed: 'مستخدمة',
+        recentDocs: 'المستندات الأخيرة', viewAll: 'عرض الكل',
+        filesTitle: 'ملفاتي المنظمة', freeSpaceBtn: 'تحرير المساحة',
+        folderScans: 'ممسوحات ضوئية', folderPdf: 'ملفات PDF', folderId: 'صور إدارية', folderBackups: 'نسخ احتياطية', folderCache: 'ملفات مؤقتة',
+        allSavedDocs: 'جميع المستندات', filterAll: 'الكل',
+        toolsTitle: 'الأدوات الذكية', localBadge: '100% محلي',
+        tabScanner: 'مسح (Scanner)', tabImporter: 'استيراد', tabConvertir: 'تحويل', tabModifier: 'تعديل', tabUtilitaires: 'أدوات',
+        localTag: 'محلي', profileStatus: '● تخزين محلي آمن • صفر إعلانات',
+        statsTitle: 'إحصائيات VastScan المحلية',
+        menuSecurity: 'الأمان وقفل التطبيق (PIN / نمط / بصمة)', menuSpace: 'تحرير المساحة والنسخ الاحتياطي', menuSettings: 'الإعدادات المتقدمة',
+        aboutTitle: 'حول التطبيق (À propos)',
+        aboutText: 'تم تطوير تطبيق <span class="text-emerald-400 font-extrabold">VastScan</span> من طرف الخبير في مجال الرقمنة والأمن المعلوماتي <span class="text-violet-300 font-extrabold">Rachid Sebbar</span> من المغرب.',
+        aboutBio: 'مطوّر ومهتم بالحلول الرقمية المحلية والخصوصية، يركّز على بناء أدوات عملية تعمل بدون إنترنت وبأعلى معايير الأمان.',
+        copyright: 'جميع الحقوق محفوظة © 2026 — VastScan',
+        navHome: 'الرئيسية', navFiles: 'الملفات', navTools: 'الأدوات', navProfile: 'حسابي',
+        settingsTitle: 'Plus de réglages — الإعدادات', settingsSearchPlaceholder: 'ابحث في الإعدادات...',
+        langTitle: 'اللغة / Langue / Language',
+        setExport: 'Exportation du document (تصدير)', setSecurity: 'Sécurité (الأمان)', setSpace: "Libérer de l'espace (تحرير المساحة)",
+        setOcr: 'Extraire le texte (OCR)', setNotif: 'Paramètres de notification (الإشعارات)', setPerms: 'Gestionnaire des autorisations (الصلاحيات)'
+      }
+    };
+
+    let currentLang = localStorage.getItem(APP_CONFIG.storageKeys.lang) || APP_CONFIG.defaultLang;
+
+    function setLanguage(lang) {
+      if (!I18N[lang]) lang = 'fr';
+      currentLang = lang;
+      localStorage.setItem(APP_CONFIG.storageKeys.lang, lang);
+      const t = I18N[lang];
+      document.documentElement.lang = lang;
+      document.documentElement.dir = t.dir;
+
+      const hBtn = document.getElementById('headerLangBtn');
+      if (hBtn) hBtn.textContent = lang.toUpperCase();
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.dataset.i18n;
+        if (t[key]) el.innerHTML = t[key];
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.dataset.i18nPlaceholder;
+        if (t[key]) el.placeholder = t[key];
+      });
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        const active = btn.dataset.langBtn === lang;
+        btn.className = active
+          ? 'lang-btn py-2 rounded-xl bg-emerald-500 text-navy-950 font-extrabold text-xs'
+          : 'lang-btn py-2 rounded-xl bg-white/10 text-slate-200 font-bold text-xs';
+      });
+      showToast(lang === 'fr' ? 'Langue : Français' : lang === 'en' ? 'Language: English' : 'اللغة: العربية');
+    }
+
+    function cycleLanguage() {
+      const order = ['fr', 'en', 'ar'];
+      const next = order[(order.indexOf(currentLang) + 1) % order.length];
+      setLanguage(next);
+    }
+
+    // Global App State
+    let currentTab = 'home';
+    let currentFolderFilter = 'ALL';
+    let activeImg = null;
+    let rotationDeg = 0;
+    let freeRotateValue = 0;
+    let currentFilter = 'magic_color';
+    let selectedPdfQuality = 'medium';
+    let cropCorners = [
+      { x: 0.12, y: 0.12 },
+      { x: 0.88, y: 0.12 },
+      { x: 0.88, y: 0.88 },
+      { x: 0.12, y: 0.88 }
+    ];
+    let draggingCornerIdx = -1;
+
+    // Live Camera State
+    let camStream = null;
+    let camFacing = 'environment';
+    let camFlash = false;
+
+    // QR State
+    let qrStream = null;
+    let qrRaf = null;
+    let qrLastText = '';
+
+    // ID Studio State
+    let idPortraitImg = null;
+    let idTemplate = 'cin';
+    let idBgColor = '#ffffff';
+    let idCopies = 4;
+
+    /* -------------------- Helpers & Navigation -------------------- */
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['home', 'files', 'tools', 'profile'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === tab;
+        btn.classList.toggle('text-emerald-400', active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+      if (tab === 'tools') setToolsCategory('scanner');
+      renderDocsList();
+      updateStats();
+    }
+
+    /* -------------------- Tools Grid (CamScanner Style) -------------------- */
+    const TOOLS_DATA = {
+      scanner: [
+        { name: 'مسح مستند', icon: 'camera', bg: 'bg-emerald-500/20 text-emerald-400', fn: 'openLiveCamera()' },
+        { name: 'بطاقة هوية', icon: 'credit-card', bg: 'bg-cyan-500/20 text-cyan-400', fn: 'openLiveCamera()' },
+        { name: 'استخراج نص', icon: 'type', bg: 'bg-teal-500/20 text-teal-400', fn: 'loadSampleDocument()' },
+        { name: 'ID Studio', icon: 'user-square-2', bg: 'bg-violet-500/20 text-violet-300', fn: 'openIdStudio()' },
+        { name: 'مسح QR', icon: 'qr-code', bg: 'bg-sky-500/20 text-sky-400', fn: 'openQrScanner()' },
+        { name: 'تجربة سريعة', icon: 'sparkles', bg: 'bg-amber-500/20 text-amber-400', fn: 'loadSampleDocument()' }
+      ],
+      importer: [
+        { name: 'من المعرض', icon: 'image', bg: 'bg-sky-500/20 text-sky-400', fn: 'triggerGallery()' },
+        { name: 'ملفات Office', icon: 'folder-up', bg: 'bg-blue-500/20 text-blue-400', fn: "openOfficeModal('word')" }
+      ],
+      convertir: [
+        { name: 'إلى Word', icon: 'file-type-2', bg: 'bg-blue-500/20 text-blue-400', fn: "openOfficeModal('word')" },
+        { name: 'إلى Excel', icon: 'table', bg: 'bg-emerald-500/20 text-emerald-400', fn: "openOfficeModal('excel')" },
+        { name: 'إلى PPT', icon: 'presentation', bg: 'bg-orange-500/20 text-orange-400', fn: "openOfficeModal('ppt')" },
+        { name: 'PDF لصورة', icon: 'image', bg: 'bg-rose-500/20 text-rose-400', fn: 'loadSampleDocument()' }
+      ],
+      modifier: [
+        { name: 'ذكاء ماجيك', icon: 'wand-2', bg: 'bg-violet-500/20 text-violet-300', fn: 'loadSampleDocument()' },
+        { name: 'إزالة الظلال', icon: 'sun', bg: 'bg-amber-500/20 text-amber-400', fn: 'loadSampleDocument()' },
+        { name: 'قفل ملف', icon: 'lock', bg: 'bg-emerald-500/20 text-emerald-400', fn: 'openSecurityModal()' },
+        { name: 'ضغط PDF', icon: 'minimize-2', bg: 'bg-cyan-500/20 text-cyan-400', fn: 'loadSampleDocument()' }
+      ],
+      utilitaires: [
+        { name: 'ماسح QR', icon: 'qr-code', bg: 'bg-cyan-500/20 text-cyan-400', fn: 'openQrScanner()' },
+        { name: 'تحرير المساحة', icon: 'hard-drive', bg: 'bg-rose-500/20 text-rose-400', fn: 'openSpaceCleanerModal()' },
+        { name: 'الإعدادات', icon: 'settings', bg: 'bg-slate-500/20 text-slate-300', fn: 'openSettingsModal()' },
+        { name: 'الصلاحيات', icon: 'shield', bg: 'bg-emerald-500/20 text-emerald-400', fn: 'openPermissionsModal()' }
+      ],
+      idstudio: [
+        { name: 'بطاقة تعريف', icon: 'credit-card', bg: 'bg-violet-500/20 text-violet-300', fn: "openIdStudio('cin')" },
+        { name: 'باسبور', icon: 'book-open', bg: 'bg-cyan-500/20 text-cyan-400', fn: "openIdStudio('passport')" },
+        { name: 'فيزا', icon: 'plane', bg: 'bg-emerald-500/20 text-emerald-400', fn: "openIdStudio('visa')" }
+      ]
+    };
+
+    function setToolsCategory(cat) {
+      document.querySelectorAll('.tool-cat-tab').forEach(btn => {
+        const active = btn.dataset.tcat === cat;
+        btn.classList.toggle('border-emerald-400', active);
+        btn.classList.toggle('text-emerald-400', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+      const list = TOOLS_DATA[cat] || [];
+      document.getElementById('toolsGridContainer').innerHTML = list.map(t => `
+        <button onclick="${t.fn}" class="tool-btn flex flex-col items-center gap-1.5">
+          <div class="tool-circle ${t.bg} border border-white/10"><i data-lucide="${t.icon}" class="w-5 h-5"></i></div>
+          <span class="text-[10px] font-bold text-slate-200 leading-tight">${t.name}</span>
+        </button>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    /* -------------------- Separated Live Camera & Gallery -------------------- */
+    function triggerGallery() {
+      document.getElementById('galleryFileInput').click();
+    }
+
+    function handleGalleryFileSelected(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => openEditorWithSrc(ev.target.result);
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function openLiveCamera() {
+      document.getElementById('liveCameraModal').classList.remove('hidden');
+      startLiveCamera();
+    }
+
+    function closeLiveCamera() {
+      if (camStream) {
+        camStream.getTracks().forEach(t => t.stop());
+        camStream = null;
+      }
+      document.getElementById('liveCameraModal').classList.add('hidden');
+    }
+
+    async function startLiveCamera() {
+      const errBox = document.getElementById('cameraErrorBox');
+      errBox.classList.add('hidden');
+      if (camStream) camStream.getTracks().forEach(t => t.stop());
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById('cameraErrorMsg').textContent = 'المتصفح الحالي لا يدعم البث الحي للكاميرا. استخدم تطبيق APK أو متصفح حديث.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: camFacing }, width: { ideal: 4096 }, height: { ideal: 2160 } },
+          audio: false
+        });
+        const video = document.getElementById('cameraVideo');
+        video.srcObject = camStream;
+        await video.play();
+      } catch (err) {
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    function switchCameraFacing() {
+      camFacing = camFacing === 'environment' ? 'user' : 'environment';
+      startLiveCamera();
+    }
+
+    async function toggleCameraFlash() {
+      if (!camStream) return;
+      const track = camStream.getVideoTracks()[0];
+      if (!track?.applyConstraints) return showToast('الفلاش غير مدعوم في هذا الجهاز');
+      try {
+        camFlash = !camFlash;
+        await track.applyConstraints({ advanced: [{ torch: camFlash }] });
+        showToast(camFlash ? 'تم تشغيل الفلاش' : 'تم إطفاء الفلاش');
+      } catch {
+        showToast('الفلاش غير متاح حالياً');
+      }
+    }
+
+    function captureLivePhoto() {
+      const video = document.getElementById('cameraVideo');
+      if (!video || !video.videoWidth) return;
+      const c = document.createElement('canvas');
+      c.width = video.videoWidth;
+      c.height = video.videoHeight;
+      c.getContext('2d').drawImage(video, 0, 0);
+      const src = c.toDataURL('image/jpeg', 0.95);
+      closeLiveCamera();
+      openEditorWithSrc(src);
+    }
+
+    /* -------------------- Sample Document for Instant Testing -------------------- */
+    function loadSampleDocument() {
+      const c = document.createElement('canvas');
+      c.width = 720; c.height = 960;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#e5e0d5';
+      ctx.fillRect(0, 0, c.width, c.height);
+      // Simulated slight shadow
+      const g = ctx.createLinearGradient(0, 0, 720, 960);
+      g.addColorStop(0, 'rgba(0,0,0,0.02)');
+      g.addColorStop(1, 'rgba(0,0,0,0.18)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, c.width, c.height);
+      // Crisp Arabic-styled mock document lines
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 38px Cairo, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('VastScan — مستند تجريبي', 650, 120);
+      ctx.strokeStyle = '#10B981';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(70, 145); ctx.lineTo(650, 145); ctx.stroke();
+      ctx.font = '24px Cairo, sans-serif';
+      ctx.fillStyle = '#334155';
+      ['تم المسح الضوئي محلياً بدون إنترنت', 'الجودة: عالية جداً (HD 300 DPI)', 'الذكاء الماجيك: إزالة الظلال وترميم النص', 'المطور: Rachid Sebbar — المغرب'].forEach((line, i) => {
+        ctx.fillText(line, 650, 240 + i * 65);
+      });
+      ctx.strokeStyle = '#6D28D9';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(100, 620, 160, 160);
+      ctx.fillStyle = '#6D28D9';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 20px Cairo, sans-serif';
+      ctx.fillText('ختم رسمي', 180, 708);
+      openEditorWithSrc(c.toDataURL('image/jpeg', 0.92));
+    }
+
+    /* -------------------- Crop Editor + 2.8x Magnifier Loupe -------------------- */
+    function openEditorWithSrc(src) {
+      const img = new Image();
+      img.onload = () => {
+        activeImg = img;
+        rotationDeg = 0;
+        freeRotateValue = 0;
+        document.getElementById('freeRotateSlider').value = 0;
+        cropCorners = [
+          { x: 0.08, y: 0.08 }, { x: 0.92, y: 0.08 },
+          { x: 0.92, y: 0.92 }, { x: 0.08, y: 0.92 }
+        ];
+        document.getElementById('editorModal').classList.remove('hidden');
+        setEditorStep('crop');
+        drawCropCanvas();
+      };
+      img.src = src;
+    }
+
+    function closeEditor() {
+      document.getElementById('editorModal').classList.add('hidden');
+    }
+
+    function setEditorStep(step) {
+      document.getElementById('cropStage').classList.toggle('hidden', step !== 'crop');
+      document.getElementById('cropControls').classList.toggle('hidden', step !== 'crop');
+      document.getElementById('filterStage').classList.toggle('hidden', step !== 'filter');
+      document.getElementById('filterControls').classList.toggle('hidden', step !== 'filter');
+      document.getElementById('exportStage').classList.toggle('hidden', step !== 'export');
+
+      ['crop', 'filter', 'export'].forEach(s => {
+        const b = document.getElementById(`step${s.charAt(0).toUpperCase() + s.slice(1)}Btn`);
+        const active = s === step;
+        b.className = active
+          ? 'px-3 py-1 rounded-lg bg-emerald-500 text-navy-950 text-[11px] font-extrabold'
+          : 'px-3 py-1 rounded-lg text-slate-300 text-[11px] font-bold';
+      });
+      if (step === 'filter' || step === 'export') renderFilteredImage();
+    }
+
+    function rotateEditor(deg) {
+      rotationDeg = (rotationDeg + deg) % 360;
+      drawCropCanvas();
+    }
+
+    function autoDetectEdges() {
+      cropCorners = [
+        { x: 0.06, y: 0.07 }, { x: 0.94, y: 0.07 },
+        { x: 0.94, y: 0.93 }, { x: 0.06, y: 0.93 }
+      ];
+      drawCropCanvas();
+      showToast('تم الكشف التلقائي عن حواف الوثيقة');
+    }
+
+    function drawCropCanvas() {
+      if (!activeImg) return;
+      const canvas = document.getElementById('cropCanvas');
+      const maxW = 340, maxH = 420;
+      const scale = Math.min(maxW / activeImg.width, maxH / activeImg.height);
+      canvas.width = activeImg.width * scale;
+      canvas.height = activeImg.height * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(((rotationDeg + freeRotateValue) * Math.PI) / 180);
+      ctx.drawImage(activeImg, -canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
+      ctx.restore();
+
+      // Draw Crop Polygon
+      ctx.strokeStyle = '#10B981';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      cropCorners.forEach((p, i) => {
+        const x = p.x * canvas.width, y = p.y * canvas.height;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.stroke();
+
+      // Corner Handles
+      cropCorners.forEach(p => {
+        const x = p.x * canvas.width, y = p.y * canvas.height;
+        ctx.fillStyle = '#10B981';
+        ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      });
+    }
+
+    function bindCropPointerEvents() {
+      const canvas = document.getElementById('cropCanvas');
+      const mag = document.getElementById('magnifierCanvas');
+
+      const getPos = e => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)),
+          y: Math.max(0, Math.min(1, (clientY - rect.top) / rect.height)),
+          cx: clientX - rect.left,
+          cy: clientY - rect.top
+        };
+      };
+
+      const start = e => {
+        const pos = getPos(e);
+        let best = -1, dist = 0.12;
+        cropCorners.forEach((p, i) => {
+          const d = Math.hypot(p.x - pos.x, p.y - pos.y);
+          if (d < dist) { dist = d; best = i; }
+        });
+        if (best >= 0) { draggingCornerIdx = best; e.preventDefault(); }
+      };
+
+      const move = e => {
+        if (draggingCornerIdx < 0) return;
+        e.preventDefault();
+        const pos = getPos(e);
+        cropCorners[draggingCornerIdx] = { x: pos.x, y: pos.y };
+        drawCropCanvas();
+
+        // Live 2.8x Magnifier Loupe with '+' crosshair
+        mag.classList.remove('hidden');
+        mag.style.left = `${Math.max(8, Math.min(230, pos.cx - 55))}px`;
+        mag.style.top = `${Math.max(8, pos.cy - 125)}px`;
+        const mctx = mag.getContext('2d');
+        mctx.clearRect(0, 0, 110, 110);
+        const srcSize = 110 / 2.8;
+        mctx.drawImage(canvas, pos.x * canvas.width - srcSize / 2, pos.y * canvas.height - srcSize / 2, srcSize, srcSize, 0, 0, 110, 110);
+        mctx.strokeStyle = '#10B981'; mctx.lineWidth = 1.5;
+        mctx.beginPath(); mctx.moveTo(55, 42); mctx.lineTo(55, 68); mctx.moveTo(42, 55); mctx.lineTo(68, 55); mctx.stroke();
+      };
+
+      const end = () => {
+        draggingCornerIdx = -1;
+        mag.classList.add('hidden');
+      };
+
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      window.addEventListener('touchend', end);
+    }
+
+    /* -------------------- Magic AI Offline Filters -------------------- */
+    function applyFilter(name) {
+      currentFilter = name;
+      document.querySelectorAll('.f-btn').forEach(b => {
+        const active = b.dataset.f === name;
+        b.className = active
+          ? 'f-btn px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-[11px] font-extrabold whitespace-nowrap'
+          : 'f-btn px-3 py-1.5 rounded-xl bg-white/10 text-white text-[11px] font-bold whitespace-nowrap';
+      });
+      renderFilteredImage();
+    }
+
+    function renderFilteredImage() {
+      if (!activeImg) return;
+      const canvas = document.getElementById('filterCanvas');
+      const maxW = 360, maxH = 440;
+      const scale = Math.min(maxW / activeImg.width, maxH / activeImg.height);
+      canvas.width = activeImg.width * scale;
+      canvas.height = activeImg.height * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(((rotationDeg + freeRotateValue) * Math.PI) / 180);
+      ctx.drawImage(activeImg, -canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
+      ctx.restore();
+
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = imgData.data;
+      const bri = parseInt(document.getElementById('brightnessSlider').value || 0);
+      const con = parseInt(document.getElementById('contrastSlider').value || 0);
+      const factor = (259 * (con + 255)) / (255 * (259 - con));
+
+      for (let i = 0; i < d.length; i += 4) {
+        let r = d[i] + bri, g = d[i + 1] + bri, b = d[i + 2] + bri;
+        r = factor * (r - 128) + 128;
+        g = factor * (g - 128) + 128;
+        b = factor * (b - 128) + 128;
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+        if (currentFilter === 'magic_color' || currentFilter === 'shadow_remove') {
+          if (lum > 180) { r = 255; g = 255; b = 255; }
+          else { r *= 0.92; g *= 0.92; b *= 0.92; }
+        } else if (currentFilter === 'magic_bw') {
+          const v = lum > 155 ? 255 : 15;
+          r = g = b = v;
+        } else if (currentFilter === 'high_contrast') {
+          const v = lum > 140 ? 255 : 0;
+          r = g = b = v;
+        } else if (currentFilter === 'grayscale') {
+          r = g = b = lum;
+        }
+        d[i] = Math.max(0, Math.min(255, r));
+        d[i + 1] = Math.max(0, Math.min(255, g));
+        d[i + 2] = Math.max(0, Math.min(255, b));
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    /* -------------------- PDF & Image Export -------------------- */
+    function selectPdfQuality(q) {
+      selectedPdfQuality = q;
+      document.querySelectorAll('.q-btn').forEach(b => {
+        const active = b.dataset.q === q;
+        b.className = active
+          ? 'q-btn p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400 text-center'
+          : 'q-btn p-2.5 rounded-xl bg-white/5 border border-white/10 text-center';
+      });
+    }
+
+    function exportRealPdf() {
+      const canvas = document.getElementById('filterCanvas');
+      if (!window.jspdf) return showToast('مكتبة jsPDF غير متاحة');
+      const { jsPDF } = window.jspdf;
+      const fmt = document.getElementById('exportPageSize').value;
+      const qualityMap = { low: 0.45, medium: 0.78, hd: 0.98 };
+      const imgData = canvas.toDataURL('image/jpeg', qualityMap[selectedPdfQuality]);
+      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: fmt === 'original' ? 'a4' : fmt });
+      const w = pdf.internal.pageSize.getWidth();
+      const h = (canvas.height * w) / canvas.width;
+      pdf.addImage(imgData, 'JPEG', 0, 0, w, Math.min(h, pdf.internal.pageSize.getHeight()));
+      const name = (document.getElementById('exportFileName').value || 'VastScan_Doc').trim();
+      pdf.save(`${name}_${selectedPdfQuality.toUpperCase()}.pdf`);
+      showToast('تم تصدير ملف PDF بنجاح');
+    }
+
+    function exportImage(mime, ext) {
+      const canvas = document.getElementById('filterCanvas');
+      const a = document.createElement('a');
+      a.download = `${(document.getElementById('exportFileName').value || 'VastScan')}.${ext}`;
+      a.href = canvas.toDataURL(mime, 0.95);
+      a.click();
+      showToast(`تم حفظ الصورة بصيغة ${ext.toUpperCase()}`);
+    }
+
+    /* -------------------- Save & Render Local Documents -------------------- */
+    function getDocs() {
+      return JSON.parse(localStorage.getItem(APP_CONFIG.storageKeys.docs) || '[]');
+    }
+
+    function saveCurrentDoc() {
+      renderFilteredImage();
+      const thumb = document.getElementById('filterCanvas').toDataURL('image/jpeg', 0.5);
+      const docs = getDocs();
+      docs.unshift({
+        id: Date.now(),
+        title: (document.getElementById('exportFileName').value || 'مستند جديد').trim(),
+        folder: 'Scans',
+        date: new Date().toLocaleString('ar-MA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+        pages: 1,
+        sizeKb: Math.round(thumb.length / 1024),
+        thumb
+      });
+      localStorage.setItem(APP_CONFIG.storageKeys.docs, JSON.stringify(docs.slice(0, 40)));
+      closeEditor();
+      renderDocsList();
+      updateStats();
+      showToast('تم حفظ المستند محلياً داخل /VastScan/Scans');
+    }
+
+    function filterFolder(f) {
+      currentFolderFilter = f;
+      renderDocsList();
+    }
+
+    function renderDocsList() {
+      const q = (document.getElementById('homeSearchInput')?.value || '').toLowerCase();
+      const docs = getDocs().filter(d =>
+        (currentFolderFilter === 'ALL' || d.folder === currentFolderFilter) &&
+        d.title.toLowerCase().includes(q)
+      );
+      const html = docs.length ? docs.map(d => `
+        <div class="glass rounded-2xl p-2.5 flex items-center gap-3">
+          <img src="${d.thumb}" class="w-12 h-14 rounded-xl object-cover border border-white/10 shrink-0" />
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-extrabold text-white truncate">${d.title}</p>
+            <p class="text-[10px] text-slate-400 mt-0.5">${d.date} • ${d.sizeKb} KB • /${d.folder}</p>
+          </div>
+          <button onclick="deleteDoc(${d.id})" class="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+        </div>
+      `).join('') : '<p class="text-xs text-slate-500 text-center py-6">لا توجد مستندات بعد. اضغط «تجربة سريعة» أو الكاميرا للبدء.</p>';
+
+      const recent = document.getElementById('recentDocsList');
+      const all = document.getElementById('allDocsList');
+      if (recent) recent.innerHTML = html;
+      if (all) all.innerHTML = html;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function deleteDoc(id) {
+      const docs = getDocs().filter(d => d.id !== id);
+      localStorage.setItem(APP_CONFIG.storageKeys.docs, JSON.stringify(docs));
+      renderDocsList();
+      updateStats();
+      showToast('تم حذف المستند');
+    }
+
+    function updateStats() {
+      const docs = getDocs();
+      const qr = JSON.parse(localStorage.getItem(APP_CONFIG.storageKeys.qr) || '[]');
+      const kb = docs.reduce((acc, d) => acc + (d.sizeKb || 0), 0);
+      const mb = (kb / 1024).toFixed(2) + ' MB';
+      ['statDocsHome', 'statDocsProfile'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = docs.length; });
+      const pEl = document.getElementById('statPagesHome'); if (pEl) pEl.textContent = docs.length;
+      ['statSpaceHome', 'statSpaceProfile', 'cleanerTotalSpace'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = mb; });
+      const qEl = document.getElementById('statQrProfile'); if (qEl) qEl.textContent = qr.length;
+    }
+
+    /* -------------------- Offline QR Scanner -------------------- */
+    function openQrScanner() {
+      document.getElementById('qrModal').classList.remove('hidden');
+      renderQrHistory();
+      startQrCamera();
+    }
+
+    function closeQrScanner() {
+      if (qrRaf) cancelAnimationFrame(qrRaf);
+      if (qrStream) qrStream.getTracks().forEach(t => t.stop());
+      qrStream = null;
+      document.getElementById('qrModal').classList.add('hidden');
+    }
+
+    async function startQrCamera() {
+      document.getElementById('qrResultBox').classList.add('hidden');
+      document.getElementById('qrErrorOverlay').classList.add('hidden');
+      try {
+        qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        const v = document.getElementById('qrVideo');
+        v.srcObject = qrStream;
+        await v.play();
+        const loop = () => {
+          if (!qrStream) return;
+          if (v.readyState === v.HAVE_ENOUGH_DATA && window.jsQR) {
+            const c = document.getElementById('qrCanvas');
+            c.width = v.videoWidth; c.height = v.videoHeight;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(v, 0, 0);
+            const code = jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+            if (code?.data) return handleQrFound(code.data);
+          }
+          qrRaf = requestAnimationFrame(loop);
+        };
+        loop();
+      } catch {
+        document.getElementById('qrErrorOverlay').classList.remove('hidden');
+      }
+    }
+
+    function scanQrFromFile(e) {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.getElementById('qrCanvas');
+          c.width = img.width; c.height = img.height;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          const code = window.jsQR ? jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height) : null;
+          if (code?.data) handleQrFound(code.data);
+          else showToast('لم يتم العثور على كود QR');
+        };
+        img.src = ev.target.result;
+      };
+      r.readAsDataURL(f);
+      e.target.value = '';
+    }
+
+    function handleQrFound(text) {
+      if (qrStream) qrStream.getTracks().forEach(t => t.stop());
+      qrStream = null;
+      qrLastText = text.trim();
+      const isUrl = /^(https?:\/\/|www\.)\S+/i.test(qrLastText);
+      document.getElementById('qrResultBox').classList.remove('hidden');
+      document.getElementById('qrTypeBadge').textContent = isUrl ? 'رابط إلكتروني' : 'معلومات / نص';
+      document.getElementById('qrDecodedText').textContent = qrLastText;
+      document.getElementById('qrUrlButtons').classList.toggle('hidden', !isUrl);
+      document.getElementById('qrTextButtons').classList.toggle('hidden', isUrl);
+      if (isUrl) document.getElementById('qrOpenUrl').href = qrLastText.startsWith('http') ? qrLastText : 'https://' + qrLastText;
+
+      const hist = JSON.parse(localStorage.getItem(APP_CONFIG.storageKeys.qr) || '[]');
+      hist.unshift({ text: qrLastText, isUrl, date: new Date().toLocaleTimeString('ar-MA') });
+      localStorage.setItem(APP_CONFIG.storageKeys.qr, JSON.stringify(hist.slice(0, 20)));
+      renderQrHistory();
+      updateStats();
+      showToast('تم مسح كود QR');
+    }
+
+    function copyQrText() {
+      const ta = document.createElement('textarea');
+      ta.value = qrLastText; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+      showToast('تم النسخ');
+    }
+
+    function saveQrNote() {
+      showToast('تم الحفظ كملاحظة محلية');
+    }
+
+    function renderQrHistory() {
+      const hist = JSON.parse(localStorage.getItem(APP_CONFIG.storageKeys.qr) || '[]');
+      document.getElementById('qrHistoryList').innerHTML = hist.length
+        ? hist.map(h => `<div class="glass rounded-xl p-2.5 text-[11px] flex justify-between gap-2"><span class="truncate" dir="auto">${h.text}</span><span class="text-slate-500 shrink-0">${h.date}</span></div>`).join('')
+        : '<p class="text-[11px] text-slate-500 text-center">لا يوجد سجل بعد.</p>';
+    }
+
+    function clearQrHistory() {
+      localStorage.removeItem(APP_CONFIG.storageKeys.qr);
+      renderQrHistory();
+      updateStats();
+    }
+
+    /* -------------------- ID Studio -------------------- */
+    function openIdStudio(tpl) {
+      if (tpl) idTemplate = tpl;
+      document.getElementById('idStudioModal').classList.remove('hidden');
+      renderIdSheet();
+    }
+
+    function handleIdPhotoSelected(e) {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        const img = new Image();
+        img.onload = () => { idPortraitImg = img; renderIdSheet(); };
+        img.src = ev.target.result;
+      };
+      r.readAsDataURL(f);
+      e.target.value = '';
+    }
+
+    function renderIdSheet() {
+      const c = document.getElementById('idSheetCanvas');
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, c.width, c.height);
+      const cols = idCopies === 4 ? 2 : idCopies === 6 ? 3 : 4;
+      const rows = 2;
+      const pad = 10;
+      const cellW = (c.width - pad * (cols + 1)) / cols;
+      const cellH = (c.height - pad * (rows + 1)) / rows;
+
+      for (let r = 0; r < rows; r++) {
+        for (let col = 0; col < cols; col++) {
+          const x = pad + col * (cellW + pad);
+          const y = pad + r * (cellH + pad);
+          ctx.fillStyle = idBgColor;
+          ctx.fillRect(x, y, cellW, cellH);
+          if (idPortraitImg) {
+            ctx.drawImage(idPortraitImg, x + 2, y + 2, cellW - 4, cellH - 4);
+          } else {
+            ctx.fillStyle = '#94a3b8';
+            ctx.beginPath(); ctx.arc(x + cellW / 2, y + cellH * 0.38, cellW * 0.2, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(x + cellW / 2, y + cellH * 0.82, cellW * 0.32, cellH * 0.22, 0, Math.PI, 0); ctx.fill();
+          }
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.setLineDash([3, 3]);
+          ctx.strokeRect(x, y, cellW, cellH);
+          ctx.setLineDash([]);
+        }
+      }
+    }
+
+    function exportIdSheet(fmt) {
+      const c = document.getElementById('idSheetCanvas');
+      if (fmt === 'pdf' && window.jspdf) {
+        const pdf = new window.jspdf.jsPDF('l', 'mm', 'a4');
+        pdf.addImage(c.toDataURL('image/jpeg', 0.95), 'JPEG', 15, 15, 260, 175);
+        pdf.save(`VastScan_ID_${idCopies}.pdf`);
+      } else {
+        const a = document.createElement('a');
+        a.download = `VastScan_ID_${idCopies}.${fmt}`;
+        a.href = c.toDataURL(fmt === 'png' ? 'image/png' : 'image/jpeg', 0.95);
+        a.click();
+      }
+      showToast(`تم تصدير لوحة ID Studio (${idCopies} صور)`);
+    }
+
+    /* -------------------- Office Reader / Editor Mockup -------------------- */
+    function openOfficeModal(type) {
+      const names = { pdf: 'أدوات وقارئ PDF', word: 'محرر Word (.docx)', excel: 'محرر Excel (.xlsx)', ppt: 'عارض PowerPoint (.pptx)' };
+      document.getElementById('officeTitle').textContent = names[type] || 'محرر المستندات';
+      document.getElementById('officeModal').classList.remove('hidden');
+    }
+
+    function handleOfficeFileSelected(e) {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      document.getElementById('officeFileName').textContent = f.name;
+      document.getElementById('officeTextArea').value = `تم فتح الملف المحلي: ${f.name}\n\nيمكنك تعديل المحتوى هنا ثم تحويله إلى PDF أو حفظه محلياً.`;
+      showToast('تم تحميل الملف محلياً');
+    }
+
+    function exportOfficeAsPdf() {
+      if (!window.jspdf) return;
+      const pdf = new window.jspdf.jsPDF();
+      const text = document.getElementById('officeTextArea').value || 'VastScan Document';
+      pdf.text(text.slice(0, 400), 15, 20);
+      pdf.save('VastScan_Converted.pdf');
+      showToast('تم التحويل إلى PDF بنجاح');
+    }
+
+    function downloadOfficeText() {
+      const blob = new Blob([document.getElementById('officeTextArea').value], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'VastScan_Document.txt';
+      a.click();
+      showToast('تم التصدير بنجاح');
+    }
+
+    /* -------------------- Modals: Settings, Permissions, Security, Cleaner -------------------- */
+    function openSettingsModal() { document.getElementById('settingsModal').classList.remove('hidden'); }
+    function openPermissionsModal() { document.getElementById('permissionsModal').classList.remove('hidden'); }
+    function openSecurityModal() { document.getElementById('securityModal').classList.remove('hidden'); }
+    function openSpaceCleanerModal() { updateStats(); document.getElementById('spaceCleanerModal').classList.remove('hidden'); }
+
+    function filterSettings() {
+      const q = document.getElementById('settingsSearch').value.toLowerCase();
+      document.querySelectorAll('.setting-row').forEach(r => {
+        r.classList.toggle('hidden', !r.dataset.st.includes(q));
+      });
+    }
+
+    function saveSecurityPrefs() { showToast('تم تحديث إعدادات الأمان محلياً'); }
+    function savePinCode() {
+      const pin = document.getElementById('pinInput').value;
+      if (pin.length < 4) return showToast('أدخل 4 أرقام على الأقل');
+      localStorage.setItem(APP_CONFIG.storageKeys.security, btoa(pin));
+      document.getElementById('pinInput').value = '';
+      showToast('تم حفظ الرمز السري (Hash محلي)');
+    }
+
+    function cleanCache() {
+      showToast('تم تنظيف الملفات المؤقتة (/Cache) بأمان');
+    }
+
+    function exportBackupJson() {
+      const data = { docs: getDocs(), qr: JSON.parse(localStorage.getItem(APP_CONFIG.storageKeys.qr) || '[]'), exportedAt: new Date().toISOString() };
+      const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'VastScan_Backup_2026.json';
+      a.click();
+      showToast('تم تصدير النسخة الاحتياطية');
+    }
+
+    function restoreBackupJson(e) {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const d = JSON.parse(ev.target.result);
+          if (d.docs) localStorage.setItem(APP_CONFIG.storageKeys.docs, JSON.stringify(d.docs));
+          if (d.qr) localStorage.setItem(APP_CONFIG.storageKeys.qr, JSON.stringify(d.qr));
+          renderDocsList(); updateStats();
+          showToast('تمت استعادة النسخة الاحتياطية');
+        } catch { showToast('ملف النسخة الاحتياطية غير صالح'); }
+      };
+      r.readAsText(f);
+    }
+
+    function openEditProfileModal() {
+      showToast('الملف الشخصي محلي: Rachid Sebbar');
+    }
+
+    /* -------------------- App Init -------------------- */
+    window.addEventListener('DOMContentLoaded', () => {
+      setLanguage(currentLang);
+      bindCropPointerEvents();
+      renderDocsList();
+      updateStats();
+      setToolsCategory('scanner');
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

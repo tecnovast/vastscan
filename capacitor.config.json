@@ -1,0 +1,6 @@
+{
+  "appId": "com.rachidsebbar.vastscan",
+  "appName": "VastScan",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
